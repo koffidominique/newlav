@@ -186,10 +186,10 @@ export function MonthlyRevenueVolumeChart({
     : null;
 
   const hasAnyData = totalRevenue > 0 || totalVolume > 0;
-  const gridStroke = isDark ? 'rgba(148,163,184,0.16)' : 'rgba(148,163,184,0.28)';
-  const axisTickColor = isDark ? '#94a3b8' : '#475569';
+  const gridStroke = isDark ? 'rgba(250,250,250,0.10)' : 'rgba(148,163,184,0.28)';
+  const axisTickColor = isDark ? '#a1a1aa' : '#475569';
   const revenueStroke = isDark ? '#38bdf8' : '#0284c7';
-  const volumeBarColor = isDark ? '#6366f1' : '#0f172a';
+  const volumeBarColor = isDark ? '#a78bfa' : '#0f172a';
   const trendLineColor = isDark ? '#34d399' : '#059669';
 
   return (

@@ -204,7 +204,7 @@ function AppStoreEffects() {
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
     const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute('content', isDark ? '#020617' : isContrast ? '#ffffff' : '#0f172a');
+    if (metaTheme) metaTheme.setAttribute('content', isDark ? '#09090b' : isContrast ? '#ffffff' : '#0f172a');
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, theme);
     } catch {

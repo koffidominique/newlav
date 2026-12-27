@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lavepro-ci-shell-v6';
+const CACHE_NAME = 'lavepro-ci-shell-v7';
 const MANIFEST_URL = '/manifest.webmanifest';
 const STATIC_ASSETS = [
   '/',

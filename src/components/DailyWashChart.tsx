@@ -45,8 +45,8 @@ function formatCompactFcfa(value: number): string {
 
 export function DailyWashChart({ tickets }: Props) {
   const isDark = useAppSelector((state) => state.ui.theme === 'dark');
-  const tickColor = isDark ? '#94a3b8' : '#475569';
-  const gridColor = isDark ? 'rgba(148,163,184,0.16)' : 'rgba(148,163,184,0.28)';
+  const tickColor = isDark ? '#a1a1aa' : '#475569';
+  const gridColor = isDark ? 'rgba(250,250,250,0.10)' : 'rgba(148,163,184,0.28)';
   const [rangeDays, setRangeDays] = useState<7 | 14>(7);
   const [showRevenue, setShowRevenue] = useState(true);
   const [showVehicles, setShowVehicles] = useState(true);
