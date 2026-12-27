@@ -330,6 +330,8 @@ const appActions = useAppActions();
               latestUnreadPreview={latestUnreadPreview}
               onGoToCash={() => setActiveTab('cash')}
               onGoToMessages={() => setActiveTab('messages')}
+              lowStockCount={stationInventory.filter((item) => item.quantity <= item.minThreshold).length}
+              onSendHandover={handleCreateConversation}
             />
         );
       case 'bays':
@@ -402,6 +404,10 @@ const appActions = useAppActions();
               onRecordWash={handleRecordWash}
               onRedeemFreeWash={handleRedeemFreeWash}
               onRemoveClient={handleRemoveClient}
+              onQuickWash={(plate) => {
+                appActions.setNewTicketPlate(plate);
+                setNewTicketOpen(true);
+              }}
             />
         );
       case 'payroll':

@@ -21,6 +21,7 @@ import {
   Target,
   Pencil,
   Check,
+  Send,
 } from 'lucide-react';
 import type { Bay, CashSession, DailyTask, Station, WashTicket, Washer } from '../types';
 import {
@@ -45,6 +46,8 @@ import {
   loadDailyRevenueTarget,
   saveDailyRevenueTarget,
 } from '../lib/revenueTarget';
+import { buildShiftHandoverInput } from '../lib/internalMessaging';
+import type { CreateConversationInput } from '../hooks/useInternalMessagingActions';
 import { EmptyState } from './QueryState';
 
 const DailyWashChart = lazy(() => import('./DailyWashChart').then((module) => ({ default: module.DailyWashChart })));
@@ -67,6 +70,8 @@ interface Props {
   latestUnreadPreview?: { senderName: string; subject: string; body: string } | null;
   onGoToCash?: () => void;
   onGoToMessages?: () => void;
+  lowStockCount?: number;
+  onSendHandover?: (input: CreateConversationInput) => string | null;
 }
 
 const TASK_ICONS = {
@@ -97,8 +102,11 @@ export function DashboardView({
   latestUnreadPreview = null,
   onGoToCash,
   onGoToMessages,
+  lowStockCount = 0,
+  onSendHandover,
 }: Props) {
   const [taskFilter, setTaskFilter] = useState<'all' | 'urgent' | 'routine'>('all');
+  const [handoverSent, setHandoverSent] = useState(false);
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskKind, setNewTaskKind] = useState<'urgent' | 'routine'>('routine');
   const [burstTaskId, setBurstTaskId] = useState<string | null>(null);
@@ -215,7 +223,39 @@ export function DashboardView({
             {station.name}
           </h1>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {onSendHandover && (
+            <button
+              type="button"
+              onClick={() => {
+                onSendHandover(
+                  buildShiftHandoverInput({
+                    stationName: station.name,
+                    revenueToday,
+                    completedCount,
+                    activeBays: occupiedBays,
+                    totalBays: bays.length,
+                    overdueBays: urgentOverdueBays.length,
+                    waitingTickets,
+                    cashOpen: Boolean(openCashSession),
+                    openingFloat: openCashSession?.openingFloat,
+                    urgentTasksPending: urgentPendingCount,
+                    lowStockCount,
+                  })
+                );
+                setHandoverSent(true);
+                window.setTimeout(() => setHandoverSent(false), 3000);
+              }}
+              className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
+                handoverSent
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                  : 'border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100'
+              }`}
+            >
+              <Send className="h-3.5 w-3.5" />
+              {handoverSent ? 'Relève envoyée' : 'Relève (chat)'}
+            </button>
+          )}
           <motion.button
             type="button"
             whileHover={{ scale: 1.03, y: -2 }}

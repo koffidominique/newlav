@@ -582,4 +582,55 @@ export function buildPeriodDigestInput(params: {
   };
 }
 
+/**
+ * Generates a compact shift handover summary for the Owner <-> Manager channel.
+ */
+export function buildShiftHandoverInput(params: {
+  stationName: string;
+  revenueToday: number;
+  completedCount: number;
+  activeBays: number;
+  totalBays: number;
+  overdueBays: number;
+  waitingTickets: number;
+  cashOpen: boolean;
+  openingFloat?: number;
+  urgentTasksPending: number;
+  lowStockCount?: number;
+}) {
+  const nowLabel = new Intl.DateTimeFormat('fr-FR', {
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date());
+
+  const hasAlert =
+    params.overdueBays > 0 ||
+    params.urgentTasksPending > 0 ||
+    (params.lowStockCount ?? 0) > 0;
+
+  const lines = [
+    `Relève de poste — ${params.stationName} (${nowLabel})`,
+    `• Recette du jour : ${formatFcfaSimple(params.revenueToday)} (${params.completedCount} livré${params.completedCount > 1 ? 's' : ''})`,
+    `• Baies actives : ${params.activeBays} / ${params.totalBays}${params.overdueBays > 0 ? ` · ${params.overdueBays} en retard` : ''}`,
+    `• File d’attente : ${params.waitingTickets} véhicule${params.waitingTickets > 1 ? 's' : ''}`,
+    `• Caisse : ${params.cashOpen ? `Ouverte (fond ${formatFcfaSimple(params.openingFloat ?? 0)})` : 'Fermée'}`,
+  ];
+
+  if (params.urgentTasksPending > 0) {
+    lines.push(`• Tâches urgentes restantes : ${params.urgentTasksPending}`);
+  }
+  if ((params.lowStockCount ?? 0) > 0) {
+    lines.push(`• Alertes stock bas : ${params.lowStockCount} produit(s)`);
+  }
+
+  return {
+    subject: `Relève ${params.stationName} · ${nowLabel}`,
+    category: 'operations' as InternalConversationCategory,
+    priority: hasAlert ? ('urgent' as const) : ('normal' as const),
+    body: lines.join('\n'),
+  };
+}
+
 

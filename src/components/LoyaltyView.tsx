@@ -48,6 +48,7 @@ interface Props {
   onRecordWash: (clientId: string) => void;
   onRedeemFreeWash: (clientId: string) => void;
   onRemoveClient: (clientId: string) => void;
+  onQuickWash?: (plateNumber: string) => void;
 }
 
 export function LoyaltyView({
@@ -60,6 +61,7 @@ export function LoyaltyView({
   onRecordWash,
   onRedeemFreeWash,
   onRemoveClient,
+  onQuickWash,
 }: Props) {
   const INACTIVE_DAYS_THRESHOLD = 21;
   const [search, setSearch] = useState('');
@@ -544,6 +546,7 @@ export function LoyaltyView({
         station={station}
         bays={bays}
         washers={washers}
+        onQuickWash={onQuickWash}
         onClose={() => setDetailClientId(null)}
       />
     </div>

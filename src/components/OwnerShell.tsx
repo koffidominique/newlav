@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { AppModals, type AppModalsProps } from './AppModals';
 import { FloatingInternalChat } from './FloatingInternalChat';
 import { OwnerLayout } from './OwnerLayout';
@@ -129,6 +130,35 @@ export function OwnerShell(props: OwnerShellProps) {
   const handleCompleteTask = taskActions.handleCompleteTask;
   const handleConfirmCashSubscription = subscriptionActions.handleConfirmCashSubscription;
   const { handleCreateTicket, handleStartScannedTicket, handleCompleteScannedTicket, handleMarkTicketPaid, handleCancelTicket, handleUpdateTicketPrice, handleDiscountTicket } = ticketActions;
+
+  // Cashier speed shortcuts: N (new ticket), S (QR scanner), / (focus search)
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) return;
+      if (ui.modal) return;
+      const key = event.key.toLowerCase();
+      if (key === 'n') {
+        event.preventDefault();
+        setNewTicketInitialPlate('');
+        setNewTicketOpen(true);
+      } else if (key === 's') {
+        event.preventDefault();
+        setScannerOpen(true);
+      } else if (event.key === '/') {
+        const searchInput = document.querySelector<HTMLInputElement>('input[type="search"], input[data-shortcut-search="true"]');
+        if (searchInput) {
+          event.preventDefault();
+          searchInput.focus();
+          searchInput.select();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [ui.modal, setNewTicketInitialPlate, setNewTicketOpen, setScannerOpen]);
 
   const hasLocalSnapshot = [
     db.stations, db.bays, db.washers, db.tickets, db.inventory, db.clients, db.tasks,

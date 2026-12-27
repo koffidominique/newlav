@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
-import { Search, SlidersHorizontal, Printer, CheckCircle2, Wallet, Trash2, ShieldCheck, CarFront, MessageCircle } from 'lucide-react';
+import { Search, SlidersHorizontal, Printer, CheckCircle2, Wallet, Trash2, ShieldCheck, CarFront, MessageCircle, X } from 'lucide-react';
 import type { Bay, PaymentMethod, Station, StationBranding, TicketStatus, WashTicket, Washer } from '../types';
 import { CASH_ONLY_PAYMENTS } from '../constants';
 import type { TicketQuery } from '../store/supabaseRepository';
@@ -97,6 +97,7 @@ export function TicketsView({
   const [internalReceiptTicket, setInternalReceiptTicket] = useState<WashTicket | null>(null);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [bayFilter, setBayFilter] = useState<string>('all');
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const activeAdvancedCount = [plateFilter.trim(), paymentFilter !== 'all' ? paymentFilter : '', fromDate, toDate].filter(Boolean).length;
   const receiptTicket = controlledReceiptTicket === undefined ? internalReceiptTicket : controlledReceiptTicket;
   const setReceiptTicket = (ticket: WashTicket | null) => {
@@ -147,6 +148,33 @@ export function TicketsView({
 
   const displayedTotal = server?.total ?? tickets.length;
 
+  const selectableTickets = filtered.filter((t) => t.status !== 'cancelled' && (!t.paid || t.status !== 'completed'));
+  const selectedTickets = selectableTickets.filter((t) => selectedIds.has(t.id));
+  const selectedUnpaid = selectedTickets.filter((t) => !t.paid && t.status !== 'cancelled');
+  const selectedNotReady = selectedTickets.filter((t) => t.status !== 'ready' && t.status !== 'completed' && t.status !== 'cancelled');
+  const allSelectableChecked = selectableTickets.length > 0 && selectedTickets.length === selectableTickets.length;
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+  const toggleSelectAll = () => {
+    if (allSelectableChecked) setSelectedIds(new Set());
+    else setSelectedIds(new Set(selectableTickets.map((t) => t.id)));
+  };
+  const handleBatchMarkReady = () => {
+    for (const ticket of selectedNotReady) onUpdateStatus(ticket.id, 'ready');
+    setSelectedIds(new Set());
+  };
+  const handleBatchMarkPaid = () => {
+    for (const ticket of selectedUnpaid) onMarkPaid(ticket.id);
+    setSelectedIds(new Set());
+  };
+
   const statusTextColor = (s: TicketStatus) => {
     switch (s) {
       case 'waiting':
@@ -176,6 +204,14 @@ export function TicketsView({
             {' · '}
             {(server ? server.tickets : tickets).filter((t) => !t.paid && t.status !== 'cancelled').length} en attente de paiement
           </p>
+        </div>
+        <div className="hidden lg:flex items-center gap-2 text-[0.6875rem] font-medium text-slate-500">
+          <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-mono font-bold text-slate-700">N</span>
+          <span>Nouveau</span>
+          <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-mono font-bold text-slate-700">S</span>
+          <span>Scanner QR</span>
+          <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-mono font-bold text-slate-700">/</span>
+          <span>Rechercher</span>
         </div>
       </div>
 
@@ -212,7 +248,8 @@ export function TicketsView({
           <div className="relative flex-1 sm:w-72">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
-              type="text"
+              type="search"
+              data-shortcut-search="true"
               value={search}
               onChange={(e) => {
                 const value = e.target.value;
@@ -416,6 +453,49 @@ export function TicketsView({
       >
         {() => (
           <>
+      {selectedTickets.length > 0 && (
+        <div
+          role="region"
+          aria-label="Actions groupées sur les tickets"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-2.5 shadow-sm"
+        >
+          <span className="text-xs font-extrabold text-sky-900 tabular-nums">
+            {selectedTickets.length} ticket{selectedTickets.length > 1 ? 's' : ''} sélectionné{selectedTickets.length > 1 ? 's' : ''}
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {selectedNotReady.length > 0 && (
+              <button
+                type="button"
+                onClick={handleBatchMarkReady}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-sky-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-sky-800"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                Marquer prêt ({selectedNotReady.length})
+              </button>
+            )}
+            {selectedUnpaid.length > 0 && (
+              <button
+                type="button"
+                onClick={handleBatchMarkPaid}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+              >
+                <Wallet className="h-3.5 w-3.5" />
+                Tout encaisser ({selectedUnpaid.length})
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setSelectedIds(new Set())}
+              aria-label="Effacer la sélection"
+              className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+            >
+              <X className="h-3.5 w-3.5" />
+              Effacer
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Mobile-first Ticket Cards */}
       <div className="md:hidden space-y-3">
         {filtered.length === 0 ? (
@@ -429,11 +509,22 @@ export function TicketsView({
               .filter((w) => t.washerIds.includes(w.id))
               .map((w) => w.fullName.split(' ')[0])
               .join(', ');
+            const canSelect = t.status !== 'cancelled' && (!t.paid || t.status !== 'completed');
+            const isSelected = selectedIds.has(t.id);
             return (
-              <div key={t.id} className="surface-elevated rounded-2xl p-4 space-y-3">
+              <div key={t.id} className={`surface-elevated rounded-2xl p-4 space-y-3 ${isSelected ? 'ring-2 ring-sky-500/60' : ''}`}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
+                      {canSelect && (
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleSelect(t.id)}
+                          aria-label={`Sélectionner ${t.ticketNumber}`}
+                          className="h-4 w-4 rounded border-slate-300 text-sky-700"
+                        />
+                      )}
                       <span className="rounded-md bg-sky-50 px-2 py-0.5 font-mono text-[0.6875rem] font-extrabold text-sky-700 tabular-nums border border-sky-200/70">
                         {t.ticketNumber}
                       </span>
@@ -566,6 +657,16 @@ export function TicketsView({
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-600">
+                <th className="py-3 pl-4 pr-2 w-10">
+                  <input
+                    type="checkbox"
+                    checked={allSelectableChecked}
+                    disabled={selectableTickets.length === 0}
+                    onChange={toggleSelectAll}
+                    aria-label="Tout sélectionner"
+                    className="h-4 w-4 rounded border-slate-300 text-sky-700"
+                  />
+                </th>
                 <th className="py-3 px-4 whitespace-nowrap">Ticket</th>
                 <th className="py-3 px-4 whitespace-nowrap">Véhicule & client</th>
                 <th className="py-3 px-4 whitespace-nowrap">Formule</th>
@@ -578,7 +679,7 @@ export function TicketsView({
             <tbody className="divide-y divide-slate-100 text-sm">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-sm text-slate-500">
+                  <td colSpan={8} className="py-10 text-center text-sm text-slate-500">
                     Aucun ticket trouvé. Créez un nouveau ticket pour commencer.
                   </td>
                 </tr>
@@ -589,8 +690,21 @@ export function TicketsView({
                     .filter((w) => t.washerIds.includes(w.id))
                     .map((w) => w.fullName.split(' ')[0])
                     .join(', ');
+                  const canSelect = t.status !== 'cancelled' && (!t.paid || t.status !== 'completed');
+                  const isSelected = selectedIds.has(t.id);
                   return (
-                    <tr key={t.id} className="hover:bg-slate-50/70 transition-colors">
+                    <tr key={t.id} className={`transition-colors ${isSelected ? 'bg-sky-50/70' : 'hover:bg-slate-50/70'}`}>
+                      <td className="py-3.5 pl-4 pr-2">
+                        {canSelect ? (
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => toggleSelect(t.id)}
+                            aria-label={`Sélectionner ${t.ticketNumber}`}
+                            className="h-4 w-4 rounded border-slate-300 text-sky-700"
+                          />
+                        ) : null}
+                      </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <span className="inline-block rounded-md border border-sky-200/70 bg-sky-50 px-2 py-0.5 font-mono text-xs font-extrabold text-sky-700 tabular-nums">
                           {t.ticketNumber}

@@ -5,6 +5,7 @@ import type { CreateConversationInput } from '../hooks/useInternalMessagingActio
 import { buildPeriodDigestInput } from '../lib/internalMessaging';
 import { buildCashRows, buildWasherRows, type ReportRow } from '../lib/reportRows';
 import { formatXof } from '../lib/p2';
+import { PeakHoursHeatmap } from './PeakHoursHeatmap';
 import {
   buildBayProfitabilityRows,
   buildConsolidatedStationRows,
@@ -24,7 +25,7 @@ interface Props {
   notify: (message: string) => void;
 }
 
-type ReportKind = 'comparison' | 'bays' | 'cash' | 'washers' | 'stations';
+type ReportKind = 'comparison' | 'peak_hours' | 'bays' | 'cash' | 'washers' | 'stations';
 
 const money = (value: number) => formatXof(Math.round(value));
 
@@ -67,7 +68,7 @@ export function ReportsView({ db, station, stations, plan, canViewFinancials, on
   }, [db, kind, station.id, from, to, bayRows, comparison, bounds, consolidatedRows]);
   const isComparison = kind === 'comparison' || kind === 'bays' || kind === 'stations';
   const invalidDateRange = !isComparison && Boolean(from && to && from > to);
-  const exportDisabled = proOnly || !rows.length || invalidDateRange;
+  const exportDisabled = proOnly || kind === 'peak_hours' || !rows.length || invalidDateRange;
   const title = kind === 'comparison' ? `Comparatif ${period === 'week' ? 'hebdomadaire' : 'mensuel'} · ${station.name}` : kind === 'bays' ? `Rentabilité par baie · ${station.name}` : kind === 'cash' ? `Journal de caisse · ${station.name}` : kind === 'washers' ? `Top laveurs · ${station.name}` : 'Consolidation multi-stations · Pro';
   const filename = `${title}-${new Date().toISOString().slice(0, 10)}`;
 
@@ -106,6 +107,7 @@ export function ReportsView({ db, station, stations, plan, canViewFinancials, on
       <div className="flex flex-wrap gap-2">
         {([
           { id: 'comparison', label: 'Comparatifs' },
+          { id: 'peak_hours', label: 'Heures de pointe' },
           { id: 'bays', label: 'Rentabilité par baie' },
           { id: 'cash', label: 'Journal de caisse' },
           { id: 'washers', label: 'Top laveurs' },
@@ -180,7 +182,11 @@ export function ReportsView({ db, station, stations, plan, canViewFinancials, on
             <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm"><div className="border-b border-slate-100 p-5"><h2 className="font-display text-lg font-bold text-slate-900">Vue consolidée multi-stations · Pro</h2><p className="mt-1 text-xs text-slate-500">{bounds.from} → {bounds.to} · résultat après dépenses, avances et paie versée</p></div><div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-xs"><thead className="bg-slate-50 text-slate-500"><tr><th className="px-4 py-3">Station</th><th className="px-4 py-3 text-right">Tickets</th><th className="px-4 py-3 text-right">CA net</th><th className="px-4 py-3 text-right">Dépenses + avances</th><th className="px-4 py-3 text-right">Paie versée</th><th className="px-4 py-3 text-right">Résultat net</th></tr></thead><tbody className="divide-y divide-slate-100">{consolidatedRows.map((row) => <tr key={row.stationId}><td className="px-4 py-3 font-semibold text-slate-900">{row.station}</td><td className="px-4 py-3 text-right">{row.tickets}</td><td className="px-4 py-3 text-right font-mono">{money(row.revenue)}</td><td className="px-4 py-3 text-right font-mono">{money(row.expenses)}</td><td className="px-4 py-3 text-right font-mono">{money(row.paidPayroll)}</td><td className={`px-4 py-3 text-right font-mono font-bold ${row.net < 0 ? 'text-rose-700' : 'text-emerald-700'}`}>{money(row.net)}</td></tr>)}</tbody></table></div></section>
           )}
 
-          {!isComparison && (
+          {kind === 'peak_hours' && (
+            <PeakHoursHeatmap tickets={db.tickets.filter((t) => t.stationId === station.id)} />
+          )}
+
+          {!isComparison && kind !== 'peak_hours' && (
             <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="flex flex-wrap items-end gap-3">
                 <label className="text-xs font-semibold text-slate-500">Du<input type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="mt-1 block rounded-xl border border-slate-300 px-3 py-2 text-sm" /></label>
